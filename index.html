@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yandex Go Full Demo</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://api-maps.yandex.ru/2.1/?lang=ru_RU" type="text/javascript"></script>
+<style>
+* { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
+body { background: #f5f5f5; }
+header {
+  background: #ffcc00;
+  padding: 15px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header .logo { display: flex; align-items: center; }
+header .logo img { height: 50px; border-radius:8px; }
+header .logo span { margin-left: 10px; font-weight: bold; font-size: 24px; }
+nav a { margin-left: 20px; text-decoration: none; color: #000; font-weight: 500; cursor:pointer; }
+nav a:hover { text-decoration: underline; }
+main { padding: 20px; max-width: 1000px; margin: auto; }
+.section { background: #fff; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display:none;}
+h2 { margin-bottom: 15px; }
+.form-group { margin-bottom: 15px; }
+input[type="text"], input[type="email"], input[type="password"], select, input[type="number"] {
+  width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; margin-bottom:5px;
+}
+button { padding: 10px 20px; background: #ffcc00; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s;}
+button:hover { background: #e6b800; transform: scale(1.05);}
+#map, #route-map { width: 100%; height: 300px; margin-top: 15px; border-radius:8px;}
+.food-card { background:#fffae6; padding:15px; border-radius:8px; flex:1 1 calc(33% - 10px); box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align:center; margin-bottom:15px;}
+@media(max-width:768px){
+  header { flex-direction: column; align-items: flex-start; }
+  nav a { margin: 5px 10px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="file:///C:/Users/PC301.7/Pictures/Feedback/%7BDC587375-2462-46E2-B83C-5B4042419186%7D/yandeks-go-sdelal-rebrending-1.png" alt="Yandex Go">
+    <span>Yandex Go Demo</span>
+  </div>
+  <nav>
+    <a onclick="showSection('taxi')"><i class="fas fa-car"></i> Такси</a>
+    <a onclick="showSection('delivery')"><i class="fas fa-burger"></i> Доставка</a>
+    <a onclick="showSection('route')"><i class="fas fa-route"></i> Маршрут</a>
+    <a onclick="showSection('profile')"><i class="fas fa-user"></i> Профиль</a>
+    <a onclick="showSection('promo')"><i class="fas fa-gift"></i> Акции</a>
+  </nav>
+</header>
+
+<main>
+  <!-- Такси секциясы -->
+  <section id="taxi" class="section">
+    <h2>Такси шақыру</h2>
+    <div style="display:flex; gap:10px; margin-bottom:10px;">
+      <img src="file:///C:/Users/PC301.7/Pictures/Feedback/%7BDC587375-2462-46E2-B83C-5B4042419186%7D/beec7109c8eedee0.jpeg" alt="Эконом" style="height:60px;">
+      <img src="file:///C:/Users/PC301.7/Pictures/Feedback/%7BDC587375-2462-46E2-B83C-5B4042419186%7D/1200x900%20(1).webp" alt="Стандарт" style="height:60px;">
+      <img src="file:///C:/Users/PC301.7/Pictures/Feedback/%7BDC587375-2462-46E2-B83C-5B4042419186%7D/1200x900%20(3).webp" alt="Бизнес" style="height:60px;">
+    </div>
+    <div style="margin-top:10px; padding:10px; background:#fff8dc; border-radius:8px;">
+      <b>Такси бағалары:</b><br>
+      Эконом: 300₸ + 100₸/км<br>
+      Стандарт: 500₸ + 100₸/км<br>
+      Бизнес: 800₸ + 100₸/км
+    </div>
+    <div class="form-group">
+      <label>Автокөлік түрі:</label>
+      <select id="car-type">
+        <option value="Эконом">Эконом</option>
+        <option value="Стандарт">Стандарт</option>
+        <option value="Бизнес">Бизнес</option>
+      </select>
+    </div>
+    <p>Картадан <b>екі нүктені</b> басыңыз: бастау және соңғы нүкте</p>
+    <button onclick="resetTaxi()">Таксины қайта таңдау</button>
+    <button onclick="showMyLocation()">Менің орнымды көрсету</button>
+    <div id="taxi-output" style="margin-top:10px;"></div>
+    <div id="map"></div>
+  </section>
+
+  <!-- Доставка секциясы -->
+  <section id="delivery" class="section">
+    <h2>Доставка тапсырыс беру</h2>
+    <div style="margin-bottom:10px;">
+      <label>Таңдаңыз: </label>
+      <select id="food-filter" onchange="filterFood()">
+        <option value="all">Барлығы</option>
+        <option value="Бургер">Бургер</option>
+        <option value="Пицца">Пицца</option>
+        <option value="Суши">Суши</option>
+      </select>
+    </div>
+    <div id="menu" style="display:flex; flex-wrap:wrap; gap:15px;">
+      <div class="food-card">
+        <img src="file:///C:/Users/PC301.7/Pictures/Feedback/%7BDC587375-2462-46E2-B83C-5B4042419186%7D/grilled-beef-burger-with-melted-cheddar-cheese-generative-ai_188544-40944.avif" alt="Бургер" style="width:100%; border-radius:8px;">
+        <b>Бургер</b><br>
+        <span>1200₸</span><br>
+        <small>Қыздырылған ет, салат, тұздық</small><br>
+        <input type="number" min="1" value="1" id="qty-burger">
+        <button onclick="addFood('Бургер')">Тапсырыс беру</button>
+      </div>
+      <div class="food-card">
+        <img src="https://cdn.pixabay.com/photo/2017/12/09/08/18/pizza-3007395_1280.jpg" alt="Пицца" style="width:100%; border-radius:8px;"><br>
+        <b>Пицца</b><br>
+        <span>2500₸</span><br>
+        <small>Итальяндық ірімшік, томат, зәйтүн</small><br>
+        <input type="number" min="1" value="1" id="qty-pizza">
+        <button onclick="addFood('Пицца')">Тапсырыс беру</button>
+      </div>
+      <div class="food-card">
+        <img src="file:///C:/Users/PC301.7/Pictures/Feedback/%7BDC587375-2462-46E2-B83C-5B4042419186%7D/196b440b80f4ea183668e7da2167969e.jpg" alt="Суши" style="width:100%; border-radius:8px;">
+
+        <b>Суши</b><br>
+        <span>1800₸</span><br>
+        <small>Күріш, балық, авокадо</small><br>
+        <input type="number" min="1" value="1" id="qty-sushi">
+        <button onclick="addFood('Суши')">Тапсырыс беру</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Жеткізу түрі:</label>
+      <select id="delivery-type">
+        <option value="Стандарт">Стандарт</option>
+        <option value="Express">Express (+500₸)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <input type="text" id="delivery-address" placeholder="Мекенжайды енгізіңіз">
+    </div>
+    <button onclick="orderDelivery()">Тапсырыс беру</button>
+    <div id="delivery-output" style="margin-top:10px;"></div>
+  </section>
+
+  <!-- Маршрут секциясы -->
+  <section id="route" class="section">
+    <h2>Маршрут жоспарлау</h2>
+    <div class="form-group">
+      <input type="text" id="route-start" placeholder="Бастапқы нүкте">
+    </div>
+    <div class="form-group">
+      <input type="text" id="route-stop" placeholder="Қосымша нүкте (міндетті емес)">
+    </div>
+    <div class="form-group">
+      <input type="text" id="route-end" placeholder="Соңғы нүкте">
+    </div>
+    <button onclick="planRoute()">Маршрутты көрсету</button>
+    <div id="route-output" style="margin-top:10px;"></div>
+    <div id="route-map"></div>
+  </section>
+
+  <!-- Профиль секциясы -->
+  <section id="profile" class="section">
+    <h2>Профиль</h2>
+    <div class="form-group">
+      <input type="email" id="user-email" placeholder="Email">
+    </div>
+    <div class="form-group">
+      <input type="password" id="user-pass" placeholder="Құпиясөз">
+    </div>
+    <button onclick="loginUser()">Кіру</button>
+    <div id="profile-output" style="margin-top:10px;"></div>
+    <h3>Тапсырыстар тарихы:</h3>
+    <ul id="history"></ul>
+  </section>
+
+  <!-- Акции секциясы -->
+  <section id="promo" class="section">
+    <h2>Акции & Скидки</h2>
+    <div style="text-align:center; margin-top:15px;">
+      <img src="file:///C:/Users/PC301.7/Pictures/Feedback/%7BDC587375-2462-46E2-B83C-5B4042419186%7D/987866b02650aea9271a31a1113eb964.webp" alt="Акция" style="max-width:100%; border-radius:8px;">
+      <p id="promo-timer" style="text-align:center; font-size:18px; font-weight:bold; margin-top:10px;"></p>
+    </div>
+  </section>
+</main>
+
+<footer style="text-align:center; padding:10px; background:#ffcc00;">
+  © 2025 Yandex Go Demo. Барлық құқықтар қорғалған.
+</footer>
+
+<script>
+// Мұнда барлық JS кодтары (такси, маршрут, доставка, профиль, акция таймер) қазірдің өзінде бар
+// Төменге сол кодтарды қоямыз
+let historyList=[], foodOrders=[];
+let myMap, routeMap;
+let startPlacemark=null, endPlacemark=null;
+
+// Секцияларды көрсету
+function showSection(id){
+  document.querySelectorAll('.section').forEach(sec=>sec.style.display=(sec.id===id?'block':'none'));
+}
+
+// ---------------- Доставка ----------------
+function addFood(foodName){
+  let qty=1, price=0;
+  if(foodName==='Бургер'){ qty=parseInt(document.getElementById('qty-burger').value); price=1200; }
+  if(foodName==='Пицца'){ qty=parseInt(document.getElementById('qty-pizza').value); price=2500; }
+  if(foodName==='Суши'){ qty=parseInt(document.getElementById('qty-sushi').value); price=1800; }
+  for(let i=0;i<qty;i++) foodOrders.push({name:foodName, price:price});
+  updateDeliveryOutput();
+}
+function updateDeliveryOutput(){
+  if(foodOrders.length===0){ document.getElementById('delivery-output').innerText=''; return; }
+  let total=0, items=[];
+  foodOrders.forEach(f=>{ items.push(f.name); total+=f.price; });
+  document.getElementById('delivery-output').innerText=`Сіз таңдадыңыз: ${items.join(', ')}\nЖалпы баға: ${total}₸`;
+}
+function orderDelivery(){
+  const addr=document.getElementById('delivery-address').value;
+  const deliveryType=document.getElementById('delivery-type').value;
+  if(addr && foodOrders.length>0){
+    let total=foodOrders.reduce((sum,f)=>sum+f.price,0);
+    if(deliveryType==='Express') total+=500;
+    let items=foodOrders.map(f=>f.name);
+    document.getElementById('delivery-output').innerText=`Тапсырыс: ${items.join(', ')} мекенжайына ${addr} жеткізіледі!\nЖалпы баға: ${total}₸ (${deliveryType})`;
+    historyList.push(`Доставка: ${items.join(', ')} → ${addr}, ${deliveryType}, баға: ${total}₸`);
+    foodOrders=[]; updateHistory();
+  } else if(!addr) document.getElementById('delivery-output').innerText='Мекенжайды енгізіңіз.';
+  else document.getElementById('delivery-output').innerText='Тағамды таңдаңыз.';
+}
+function filterFood(){
+  const filter=document.getElementById('food-filter').value;
+  document.querySelectorAll('.food-card').forEach(card=>{
+    if(filter==='all' || card.textContent.includes(filter)) card.style.display='block';
+    else card.style.display='none';
+  });
+}
+
+// ---------------- Профиль ----------------
+function loginUser(){
+  const email=document.getElementById('user-email').value;
+  const pass=document.getElementById('user-pass').value;
+  if(email && pass){
+    localStorage.setItem('username', email);
+    document.getElementById('profile-output').innerText=`Қош келдіңіз, ${email}!`;
+  } else document.getElementById('profile-output').innerText='Email және құпиясөзді енгізіңіз.';
+}
+window.addEventListener('load', ()=>{
+  const savedUser=localStorage.getItem('username');
+  if(savedUser){
+    document.getElementById('profile-output').innerText=`Қош келдіңіз, ${savedUser}!`;
+  }
+});
+function updateHistory(){
+  const list=document.getElementById('history'); list.innerHTML='';
+  historyList.forEach(item=>{ const li=document.createElement('li'); li.textContent=item; list.appendChild(li); });
+}
+
+// ---------------- Такси ----------------
+function init(){
+  myMap = new ymaps.Map("map",{center:[51.16,71.44],zoom:10});
+  routeMap = new ymaps.Map("route-map",{center:[51.16,71.44],zoom:10});
+
+  myMap.events.add('click',function(e){
+    const coords=e.get('coords');
+    if(!startPlacemark){
+      startPlacemark=new ymaps.Placemark(coords,{balloonContent:'Бастапқы нүкте'},{preset:'islands#greenDotIcon'});
+      myMap.geoObjects.add(startPlacemark);
+      document.getElementById('taxi-output').innerText='Екінші нүктені басыңыз.';
+    } else if(!endPlacemark){
+      endPlacemark=new ymaps.Placemark(coords,{balloonContent:'Соңғы нүкте'},{preset:'islands#redDotIcon'});
+      myMap.geoObjects.add(endPlacemark);
+      calculateTaxiPrice();
+    } else { myMap.geoObjects.remove(startPlacemark); myMap.geoObjects.remove(endPlacemark);
+      startPlacemark=new ymaps.Placemark(coords,{balloonContent:'Бастапқы нүкте'},{preset:'islands#greenDotIcon'});
+      endPlacemark=null; myMap.geoObjects.add(startPlacemark);
+      document.getElementById('taxi-output').innerText='Екінші нүктені басыңыз.';
+    }
+  });
+}
+function showMyLocation(){
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(function(position){
+      const coords=[position.coords.latitude, position.coords.longitude];
+      if(window.myLocationPlacemark) myMap.geoObjects.remove(window.myLocationPlacemark);
+      window.myLocationPlacemark=new ymaps.Placemark(coords,{balloonContent:'Сіз осында тұрсыз'},{preset:'islands#blueDotIcon'});
+      myMap.geoObjects.add(window.myLocationPlacemark);
+      myMap.setCenter(coords,14);
+      ymaps.geocode(coords).then(function(res){
+        const address=res.geoObjects.get(0).getAddressLine();
+        document.getElementById('taxi-output').innerText=`Сіз осында тұрсыз: ${address}`;
+      });
+    },function(error){ alert('Орныңызды алу мүмкін емес: '+error.message); });
+  } else alert('Сіздің браузеріңіз геолокацияны қолдамайды.');
+}
+function calculateTaxiPrice(){
+  const carType=document.getElementById('car-type').value;
+  const startCoords=startPlacemark.geometry.getCoordinates();
+  const endCoords=endPlacemark.geometry.getCoordinates();
+  const distance=ymaps.coordSystem.geo.getDistance(startCoords,endCoords);
+  let basePrice=0;
+  if(carType==='Эконом') basePrice=300;
+  else if(carType==='Стандарт') basePrice=500;
+  else if(carType==='Бизнес') basePrice=800;
+  const pricePerKm=100;
+  const totalPrice=basePrice+Math.round(distance/1000*pricePerKm);
+  document.getElementById('taxi-output').innerText=
+    `${carType} такси шақырылды! Қашықтық: ${(distance/1000).toFixed(2)} км, Бағасы: ${totalPrice}₸`;
+  historyList.push(`Такси (${carType}): қашықтық ${(distance/1000).toFixed(2)} км, баға: ${totalPrice}₸`);
+  updateHistory();
+}
+function resetTaxi(){
+  if(startPlacemark) myMap.geoObjects.remove(startPlacemark);
+  if(endPlacemark) myMap.geoObjects.remove(endPlacemark);
+  startPlacemark=null; endPlacemark=null;
+  document.getElementById('taxi-output').innerText='Бастапқы нүктені таңдаңыз.';
+}
+
+// ---------------- Маршрут ----------------
+function planRoute(){
+  const start=document.getElementById('route-start').value;
+  const stop=document.getElementById('route-stop').value;
+  const end=document.getElementById('route-end').value;
+  if(start && end){
+    ymaps.geocode(start).then(function(resStart){
+      ymaps.geocode(end).then(function(resEnd){
+        const s=resStart.geoObjects.get(0).geometry.getCoordinates();
+        const e=resEnd.geoObjects.get(0).geometry.getCoordinates();
+        let points=[s];
+        if(stop){
+          ymaps.geocode(stop).then(function(resStop){
+            const stopC=resStop.geoObjects.get(0).geometry.getCoordinates();
+            points.push(stopC,e);
+            showYandexRoute(points);
+          });
+        } else { points.push(e); showYandexRoute(points); }
+        const distance=Math.random()*13+2;
+        const price=Math.round(distance*120);
+        const time=Math.round(distance/40*60);
+        let routeText=start; if(stop) routeText+=` → ${stop}`; routeText+=` → ${end}`;
+        document.getElementById('route-output').innerText=
+          `Маршрут: ${routeText}\nҚашықтық: ${distance.toFixed(2)} км\nБағасы: ${price}₸\nШамамен уақыт: ${time} мин`;
+        historyList.push(`Маршрут: ${routeText}, қашықтық ${distance.toFixed(2)} км, баға: ${price}₸, уақыт: ${time} мин`);
+        updateHistory();
+      });
+    });
+  } else document.getElementById('route-output').innerText='Бастапқы және соңғы нүктені енгізіңіз.';
+}
+function showYandexRoute(points){
+  ymaps.route(points).then(function(route){
+    routeMap.geoObjects.removeAll();
+    routeMap.geoObjects.add(route);
+    routeMap.setBounds(route.getBounds());
+  });
+}
+
+// ---------------- Акция таймер ----------------
+const promoEnd = new Date();
+promoEnd.setHours(promoEnd.getHours() + 5);
+function updateTimer(){
+  const now = new Date();
+  const diff = promoEnd - now;
+  if(diff<=0) { document.getElementById('promo-timer').innerText="Акция аяқталды!"; return; }
+  const h=Math.floor(diff/1000/60/60);
+  const m=Math.floor((diff/1000/60)%60);
+  const s=Math.floor((diff/1000)%60);
+  document.getElementById('promo-timer').innerText=`Акция аяқталуға қалды: ${h} сағ ${m} мин ${s} сек`;
+}
+setInterval(updateTimer, 1000);
+updateTimer();
+
+ymaps.ready(init);
+</script>
+
+</body>
+</html>
